@@ -330,6 +330,69 @@ public class TestTemplatesGenerated {
 		assertEquals("Basic ZWxhc3RpYzpzZWNyZXQ=", server.getRequests().get(0).authorization);
 	}
 
+	/**
+	 * A hidden API key (method user and password) has no effect.
+	 */
+	@Test
+	public void testRequestAuthenticationMethods() throws Exception {
+		createRequestJob(null, false,
+				"PATH", "\"/_cluster/health\"",
+				"USE_AUTHENTICATION", true,
+				"AUTHENTICATION_METHOD", "API_KEY",
+				"API_KEY", "\"a2V5aWQ6c2VjcmV0\"",
+				"USER", "\"elastic\"",
+				"PASSWORD", "\"secret\"").run(null);
+		assertEquals("ApiKey a2V5aWQ6c2VjcmV0", server.getRequests().get(0).authorization);
+		createRequestJob(null, false,
+				"PATH", "\"/_cluster/health\"",
+				"USE_AUTHENTICATION", true,
+				"AUTHENTICATION_METHOD", "BASIC",
+				"API_KEY", "\"a2V5aWQ6c2VjcmV0\"",
+				"USER", "\"elastic\"",
+				"PASSWORD", "\"secret\"").run(null);
+		assertEquals("Basic ZWxhc3RpYzpzZWNyZXQ=", server.getRequests().get(1).authorization);
+		// authentication off: no header, although the hidden fields are filled
+		createRequestJob(null, false,
+				"PATH", "\"/_cluster/health\"",
+				"AUTHENTICATION_METHOD", "API_KEY",
+				"API_KEY", "\"a2V5aWQ6c2VjcmV0\"").run(null);
+		assertNull(server.getRequests().get(2).authorization);
+	}
+
+	@Test
+	public void testRequestDieOnErrorStatus() throws Exception {
+		server.setNextResponse(404, "{\"found\":false}");
+		Job job = createRequestJob(null, true,
+				"PATH", "\"/products/_doc/1\"",
+				"DIE_ON_ERROR_STATUS", true);
+		try {
+			job.run(null);
+			org.junit.Assert.fail("status 404 must fail");
+		} catch (Exception e) {
+			assertEquals("Status 404: {\"found\":false}", e.getMessage());
+		}
+		assertEquals("Request failed: Status 404: {\"found\":false}", job.getGlobalMap().get("tElasticSearchRequest_1_ERROR_MESSAGE"));
+		assertEquals(404, job.getGlobalMap().get("tElasticSearchRequest_1_STATUS_CODE"));
+		server.setNextResponse(201, "{}");
+		assertEquals(201, job.run(null).get(0)[0]);
+	}
+
+	@Test
+	public void testRequestTimeout() throws Exception {
+		server.setDelay(3000);
+		Job job = createRequestJob(null, false,
+				"PATH", "\"/slow\"",
+				"TIMEOUT_IN_SEC", "1");
+		long start = System.currentTimeMillis();
+		try {
+			job.run(null);
+			org.junit.Assert.fail("timeout expected");
+		} catch (Exception e) {
+			assertTrue(e.getMessage(), e.getMessage().startsWith("Request io-error"));
+		}
+		assertTrue(System.currentTimeMillis() - start < 2900);
+	}
+
 	@Test
 	public void testRequestNoServer() throws Exception {
 		Job job = createRequestJob(null, false,
@@ -451,6 +514,29 @@ public class TestTemplatesGenerated {
 		assertNull(job.getGlobalMap().get("subjob_error"));
 		assertEquals(1, server.getBulkRequests().size());
 		assertEquals(2, job.getGlobalMap().get("tElasticSearchIndexOutput_1_NB_LINE"));
+	}
+
+	@Test
+	public void testIndexOutputReplaceDocuments() throws Exception {
+		Job job = createIndexJob(0, "REPLACE_DOCUMENTS", true, "TIMEOUT_IN_SEC", "30", "USE_AUTHENTICATION", true,
+				"AUTHENTICATION_METHOD", "API_KEY", "API_KEY", "\"a2V5aWQ6c2VjcmV0\"");
+		job.run(documents("a", "-b"));
+		assertNull(job.getGlobalMap().get("subjob_error"));
+		FakeElasticServer.RecordedRequest bulk = server.getBulkRequests().get(0);
+		String[] lines = bulk.body.split("\n");
+		assertTrue(lines[0], lines[0].startsWith("{\"index\":{\"_index\":\"products\",\"_id\":\"a\""));
+		assertEquals("{\"name\":\"a\"}", lines[1]);
+		assertTrue(lines[2], lines[2].startsWith("{\"delete\":"));
+		assertEquals("ApiKey a2V5aWQ6c2VjcmV0", bulk.authorization);
+	}
+
+	@Test
+	public void testIndexOutputMergeIsDefault() throws Exception {
+		Job job = createIndexJob(0);
+		job.run(documents("a"));
+		String[] lines = server.getBulkRequests().get(0).body.split("\n");
+		assertTrue(lines[0], lines[0].startsWith("{\"update\":"));
+		assertTrue(lines[1], lines[1].contains("\"doc\":{\"name\":\"a\"}"));
 	}
 
 	@Test

@@ -43,6 +43,7 @@ public class FakeElasticServer implements AutoCloseable {
 	private final List<RecordedRequest> requests = Collections.synchronizedList(new ArrayList<>());
 	private volatile int nextStatus = 200;
 	private volatile String nextBody = "{\"acknowledged\":true}";
+	private volatile long delayMillis = 0;
 
 	public FakeElasticServer() throws IOException {
 		server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
@@ -59,6 +60,13 @@ public class FakeElasticServer implements AutoCloseable {
 	 */
 	public String getNode() {
 		return "localhost:" + getPort();
+	}
+
+	/**
+	 * @param delayMillis delay of the answers to requests other than GET /
+	 */
+	public void setDelay(long delayMillis) {
+		this.delayMillis = delayMillis;
 	}
 
 	public void setNextResponse(int status, String body) {
@@ -113,6 +121,13 @@ public class FakeElasticServer implements AutoCloseable {
 		} else {
 			status = nextStatus;
 			body = nextBody;
+		}
+		if (delayMillis > 0 && ("GET".equals(r.method) && "/".equals(r.path)) == false) {
+			try {
+				Thread.sleep(delayMillis);
+			} catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+			}
 		}
 		byte[] bytes = body != null ? body.getBytes(StandardCharsets.UTF_8) : new byte[0];
 		exchange.getResponseHeaders().add("Content-Type", "application/json; charset=UTF-8");

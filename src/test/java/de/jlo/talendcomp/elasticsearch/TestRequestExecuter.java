@@ -100,6 +100,40 @@ public class TestRequestExecuter {
 	}
 
 	@Test
+	public void testApiKeyReplacesUser() throws Exception {
+		client.setUser("elastic");
+		client.setPassword("secret");
+		client.setApiKey(" VnVhQ2ZHY0JDZGJrUW0tZTVhT3g6dWkybHAyYXhUTm1zeWFrdzl0dk5udw== ");
+		RequestExecuter ex = executer();
+		ex.setMethod("GET");
+		ex.setPath("/_cluster/health");
+		ex.performRequest();
+		assertEquals("ApiKey VnVhQ2ZHY0JDZGJrUW0tZTVhT3g6dWkybHAyYXhUTm1zeWFrdzl0dk5udw==", server.getRequests().get(0).authorization);
+	}
+
+	@Test
+	public void testTimeout() throws Exception {
+		assertEquals(10000, client.getTimeout());
+		client.setTimeoutSeconds(null);
+		client.setTimeoutSeconds(0);
+		assertEquals(10000, client.getTimeout());
+		client.setTimeoutSeconds(0.5);
+		assertEquals(500, client.getTimeout());
+		server.setDelay(2000);
+		RequestExecuter ex = executer();
+		ex.setMethod("GET");
+		ex.setPath("/slow");
+		long start = System.currentTimeMillis();
+		try {
+			ex.performRequest();
+			org.junit.Assert.fail("timeout expected");
+		} catch (Exception e) {
+			assertTrue(e.getMessage(), e.getMessage().startsWith("Request io-error"));
+		}
+		assertTrue(System.currentTimeMillis() - start < 1900);
+	}
+
+	@Test
 	public void testNodes() throws Exception {
 		client.setNodes("host1;host2:9300, host3:9201", true);
 		client.setupClient();

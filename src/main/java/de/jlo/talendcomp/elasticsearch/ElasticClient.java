@@ -41,6 +41,7 @@ public class ElasticClient {
 	private boolean useAuthentication = false;
 	private int timeout = 10000;
 	private String pathToCertificate = null;
+	private String apiKey = null;
 
 	/**
 	 * Set the hosts in form of semicolon delimited list of hosts
@@ -158,7 +159,12 @@ public class ElasticClient {
 		    });
 		}
 		Header[] defaultHeaders = null;
-		if (useAuthentication && user != null) {
+		if (apiKey != null) {
+			defaultHeaders = new Header[3];
+			defaultHeaders[0] = new BasicHeader("Content-Type", "application/x-ndjson");
+			defaultHeaders[1] = new BasicHeader("Cache-Control", "no-cache");
+			defaultHeaders[2] = new BasicHeader("Authorization", "ApiKey " + apiKey);
+		} else if (useAuthentication && user != null) {
 			if (isEmpty(password)) {
 				throw new IllegalStateException("Password not set!");
 			}
@@ -231,6 +237,33 @@ public class ElasticClient {
 		return resp;
 	}
 	
+	/**
+	 * Sets the API key for the authentication (header Authorization: ApiKey ...).
+	 * It replaces user and password.
+	 * @param apiKey the encoded API key (Base64 of id:api_key, the value "encoded" Elasticsearch returns)
+	 */
+	public void setApiKey(String apiKey) {
+		if (isEmpty(apiKey) == false) {
+			this.apiKey = apiKey.trim();
+		} else {
+			this.apiKey = null;
+		}
+	}
+
+	public String getApiKey() {
+		return apiKey;
+	}
+
+	/**
+	 * Connect and socket timeout.
+	 * @param seconds null or 0 or less keeps the default of 10 s
+	 */
+	public void setTimeoutSeconds(Number seconds) {
+		if (seconds != null && seconds.doubleValue() > 0) {
+			this.timeout = (int) Math.round(seconds.doubleValue() * 1000d);
+		}
+	}
+
 	public int getTimeout() {
 		return timeout;
 	}

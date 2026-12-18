@@ -68,6 +68,29 @@ public class TestIndexOutput {
 		assertEquals(0, out.getCountErrors());
 	}
 
+	/**
+	 * Replace documents: index operation, the document line is the document itself.
+	 */
+	@Test
+	public void testReplaceDocuments() throws Exception {
+		IndexOutput out = createOutput(10);
+		out.setReplaceDocuments(true);
+		out.addDocumentForUpsert("a", "{\"x\":1}");
+		out.addDocumentForUpsert("fail1", "{\"x\":2}");
+		try {
+			out.executeBulkFinal();
+			fail("failed document must throw");
+		} catch (Exception e) {
+			// expected
+		}
+		String[] lines = server.getBulkRequests().get(0).body.split("\n");
+		assertEquals(4, lines.length);
+		assertTrue(lines[0], lines[0].startsWith("{\"index\":{\"_index\":\"test\",\"_id\":\"a\""));
+		assertEquals("{\"x\":1}", lines[1]);
+		assertEquals("index", out.getIndexError(0).getOperation());
+		assertEquals(2, out.getCountIndexed());
+	}
+
 	@Test
 	public void testJsonNodeAndDelete() throws Exception {
 		IndexOutput out = createOutput(null);

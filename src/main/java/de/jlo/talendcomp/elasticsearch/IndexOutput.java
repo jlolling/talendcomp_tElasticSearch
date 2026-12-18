@@ -24,6 +24,7 @@ public class IndexOutput {
 	private int batchSize = 1000;
 	private String index = null;
 	private String objectType = null;
+	private boolean replaceDocuments = false;
 	private List<IndexError> listErrors = new ArrayList<IndexError>();
 	
 	public IndexOutput(ElasticClient client) {
@@ -68,13 +69,19 @@ public class IndexOutput {
 		BytesReference br = createBytesReferences(json);
 		IndexRequest indexRequest = new IndexRequest(index)
 				.source(br, XContentType.JSON).id(id);
-		UpdateRequest updateRequest = new UpdateRequest(index, id)
-				.doc(br, XContentType.JSON)
-				.upsert(indexRequest);
 		if (bulkRequest == null) {
 			bulkRequest = new BulkRequest();
 		}
-		bulkRequest.add(updateRequest);
+		if (replaceDocuments) {
+			// creates the document or replaces an existing one completely
+			bulkRequest.add(indexRequest);
+		} else {
+			// creates the document or merges the fields into an existing one
+			UpdateRequest updateRequest = new UpdateRequest(index, id)
+					.doc(br, XContentType.JSON)
+					.upsert(indexRequest);
+			bulkRequest.add(updateRequest);
+		}
 		currentRowNum++;
 		countUpserted++;
 	}
@@ -172,6 +179,17 @@ public class IndexOutput {
 		} else {
 			this.objectType = objectType.trim();
 		}
+	}
+
+	public boolean isReplaceDocuments() {
+		return replaceDocuments;
+	}
+
+	/**
+	 * @param replaceDocuments true: index operation (replace an existing document), false: update with upsert (merge)
+	 */
+	public void setReplaceDocuments(Boolean replaceDocuments) {
+		this.replaceDocuments = replaceDocuments != null && replaceDocuments.booleanValue();
 	}
 
 	public int getBatchSize() {

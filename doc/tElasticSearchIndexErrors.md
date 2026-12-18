@@ -2,7 +2,7 @@
 
 Talend component that returns the documents [tElasticSearchIndexOutput](tElasticSearchIndexOutput.md) could not write (index or delete) into Elasticsearch, with the error message of the server.
 
-> **Applies to:** component version 4.1 (`pom.xml`), code state December 2026.
+> **Applies to:** component version 5.0 (`pom.xml`), code state December 2026.
 > **Related components:** [tElasticSearchIndexOutput](tElasticSearchIndexOutput.md), [tElasticSearchRequest](tElasticSearchRequest.md).
 
 ## Contents
@@ -41,10 +41,10 @@ The column *Input* names the kind of field:
 | Column | Type | Description |
 |---|---|---|
 | `key` | Object | Id of the document (`_id`). |
-| `operation` | String | `update` (index or update of a document) or `delete`. |
+| `operation` | String | `update` (write with merge), `index` (write with *Replace documents*) or `delete`. |
 | `failure_message` | String | Error of the server, for example `ElasticsearchException[Elasticsearch exception [type=mapper_parsing_exception, reason=failed to parse field [price] of type [float] ...]]`. |
 
-The schema is read-only. The component can also be used without output flow, only for its return values (before 4.1 the generated code did not compile in this case).
+The schema is read-only. The component can also be used without output flow, only for its return values (before 5.0 the generated code did not compile in this case).
 
 ## Return values
 

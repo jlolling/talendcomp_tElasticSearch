@@ -1,10 +1,10 @@
 # Talend components for Elasticsearch
 
-Components to write documents into Elasticsearch and to send any request to it. They use the HTTP API of Elasticsearch with client-side load balancing over several nodes, HTTPS and Basic authentication.
+Components to write documents into Elasticsearch and to send any request to it. They use the HTTP API of Elasticsearch with client-side load balancing over several nodes, HTTPS, and authentication with user and password or API key.
 
 | Component | Purpose | Documentation |
 |---|---|---|
-| tElasticSearchIndexOutput | Writes JSON documents into an index with bulk requests (insert or merge into an existing document) and deletes documents. | [tElasticSearchIndexOutput](doc/tElasticSearchIndexOutput.md) |
+| tElasticSearchIndexOutput | Writes JSON documents into an index with bulk requests (merge into or replace an existing document) and deletes documents. | [tElasticSearchIndexOutput](doc/tElasticSearchIndexOutput.md) |
 | tElasticSearchIndexErrors | Returns the documents tElasticSearchIndexOutput could not write, with the error of the server. | [tElasticSearchIndexErrors](doc/tElasticSearchIndexErrors.md) |
 | tElasticSearchRequest | Sends any request (search, read, write, administration) and returns status code and response body. | [tElasticSearchRequest](doc/tElasticSearchRequest.md) |
 
@@ -13,7 +13,7 @@ Components to write documents into Elasticsearch and to send any request to it. 
 ## Compatibility
 
 The components work with Talend Studio and with [Talaxie](https://talaxie.github.io/), the open source alternative to Talend Studio, and with Elasticsearch 7 and 8.
-Since version 4.1 the components are built for Java 17 and therefore need a Studio and job runtime with Java 17 (Talend 8 or Talaxie).
+Since version 5.0 the components are built for Java 17 and therefore need a Studio and job runtime with Java 17 (Talend 8 or Talaxie).
 
 Please download the components ONLY from the Releases section on the right side of this overview page.
 
