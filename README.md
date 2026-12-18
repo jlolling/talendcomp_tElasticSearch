@@ -1,14 +1,30 @@
-# Talend components to work with ElasticSearch.
-## tElasticSearchIndexOutput: Feed an index with json documents.
-The incoming schema expects some fixed columns (you will get them from the component schema):
-key - the id of the object
-json - the actual document to index
-delete - if true the document with the given key will be deleted in the index (json column can be null in this case)
-![Example Job](https://github.com/jlolling/talendcomp_tElasticSearch/blob/master/doc/tElasticSearchIndexOutput_demo_job_basic_settings.png)
-## tElasticSearchIndexErrors: Retrieve the errors from the last index action
-This component provides the error messages from the last indexing action.
-![Example Job](https://github.com/jlolling/talendcomp_tElasticSearch/blob/master/doc/tElasticSearchIndexOutput_demo_job_design_with_error_return.png)
-## tElasticSearchRequest: Run various request on the ElasticSearch server like queries
-This component is actual a REST client but use the capabilities of the ElasticSearch client for client-side load balancing.
-For running queries, this component is the best way. The result document can be parsed with the tJSONDoc components.
-![Example Job](https://github.com/jlolling/talendcomp_tElasticSearch/blob/master/doc/tElasticSearchRequest_demo_job_design_input_column.png)
+# Talend components for Elasticsearch
+
+Components to write documents into Elasticsearch and to send any request to it. They use the HTTP API of Elasticsearch with client-side load balancing over several nodes, HTTPS and Basic authentication.
+
+| Component | Purpose | Documentation |
+|---|---|---|
+| tElasticSearchIndexOutput | Writes JSON documents into an index with bulk requests (insert or merge into an existing document) and deletes documents. | [tElasticSearchIndexOutput](doc/tElasticSearchIndexOutput.md) |
+| tElasticSearchIndexErrors | Returns the documents tElasticSearchIndexOutput could not write, with the error of the server. | [tElasticSearchIndexErrors](doc/tElasticSearchIndexErrors.md) |
+| tElasticSearchRequest | Sends any request (search, read, write, administration) and returns status code and response body. | [tElasticSearchRequest](doc/tElasticSearchRequest.md) |
+
+![Writing documents and reading the failed ones](doc/tElasticSearchIndexOutput_demo_job_design_with_error_return.png)
+
+## Compatibility
+
+The components work with Talend Studio and with [Talaxie](https://talaxie.github.io/), the open source alternative to Talend Studio, and with Elasticsearch 7 and 8.
+Since version 4.1 the components are built for Java 17 and therefore need a Studio and job runtime with Java 17 (Talend 8 or Talaxie).
+
+Please download the components ONLY from the Releases section on the right side of this overview page.
+
+## Build and tests
+
+```bash
+mvn clean install       # test, assemble the components into target/components
+```
+
+The tests need no Elasticsearch: `FakeElasticServer` answers like Elasticsearch on a local port.
+
+- `TestIndexOutput`, `TestRequestExecuter`: the library.
+- `TestTemplates`: translates and compiles the javajet templates and generates them with the default settings ([mock-talend-javajet](https://github.com/jlolling/mock-talend-javajet)).
+- `TestTemplatesGenerated`: generates the job code from the real templates, compiles and runs it against the fake server.

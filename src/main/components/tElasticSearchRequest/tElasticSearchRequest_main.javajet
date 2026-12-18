@@ -44,6 +44,8 @@
 	}
    String path = ElementParameterParser.getValue(node, "__PATH__");
    String method = ElementParameterParser.getValue(node, "__METHOD__");
+	// same condition as the SHOW_IF of SETUP: only POST and PUT send a payload
+	boolean withPayload = "POST".equals(method) || "PUT".equals(method);
    List<Map<String, String>> queryParams = (List<Map<String,String>>) ElementParameterParser.getObjectValue(node, "__QUERY__");
 	boolean log4jEnabled = "true".equals(ElementParameterParser.getValue(node.getProcess(), "__LOG4J_ACTIVATE__")); %>
 	try {
@@ -57,9 +59,9 @@
 <%		} %>
 <%	} %>
    // <%=setup%>
-<%	if ("READ_FROM_INPUT".equals(setup) && inputContent != null && inputContent.trim().isEmpty() == false) { %>
+<%	if (withPayload && "READ_FROM_INPUT".equals(setup) && inputContent != null && inputContent.trim().isEmpty() == false) { %>
 		<%=cid%>.setPayload(<%=inputContent%>);
-<%	} else if ("READ_FROM_FLOW".equals(setup) && inconn != null && inputColumnName != null) { %>
+<%	} else if (withPayload && "READ_FROM_FLOW".equals(setup) && inconn != null && inputColumnName != null && inputColumnName.trim().isEmpty() == false) { %>
 		<%=cid%>.setPayload(<%=inconn.getName()%>.<%=inputColumnName%>);
 <% } %>
 		String <%=cid%>_response = <%=cid%>.performRequest();

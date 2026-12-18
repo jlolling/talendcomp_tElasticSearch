@@ -46,28 +46,42 @@ public class RequestExecuter {
 		}
 		HttpEntity entity = buildEntity(payload);
 		Response response = null;
+		errorMessage = null;
 		try {
-			Request request = new Request(method, path);
+			Request request = new Request(method, path.startsWith("/") ? path : "/" + path);
+			for (Map.Entry<String, String> param : queryParams.entrySet()) {
+				request.addParameter(param.getKey(), param.getValue());
+			}
 			request.setEntity(entity);
 			response = restClient.performRequest(request);
 			StatusLine sl = response.getStatusLine();
 			httpStatusCode = sl.getStatusCode();
-			if (httpStatusCode == 200) {
-				return EntityUtils.toString(response.getEntity(), "UTF-8");
-			} else {
-				errorMessage = sl.getReasonPhrase() + ": " + EntityUtils.toString(response.getEntity(), "UTF-8");
-				return errorMessage;
-			}
+			// every 2xx status (200 OK, 201 Created ...) returns the response body as it is
+			return toString(response.getEntity());
 		} catch (ResponseException cpe) {
 			Response errorResponse = cpe.getResponse();
-			errorMessage = EntityUtils.toString(errorResponse.getEntity(), "UTF-8");
+			errorMessage = toString(errorResponse.getEntity());
 			httpStatusCode = errorResponse.getStatusLine().getStatusCode();
 			return errorMessage;
 		} catch (ClientProtocolException cpe) {
 			throw new Exception("Request http-protocol error: " + cpe.getMessage(), cpe);
 		} catch (IOException ioe) {
 			throw new Exception("Request io-error: " + ioe.getMessage(), ioe);
+		} finally {
+			// the template sets the query parameters again for every request
+			queryParams.clear();
 		}
+	}
+
+	private static String toString(HttpEntity entity) throws IOException {
+		if (entity == null) {
+			return null;
+		}
+		return EntityUtils.toString(entity, "UTF-8");
+	}
+
+	public String getErrorMessage() {
+		return errorMessage;
 	}
 	
 	private HttpEntity buildEntity(Object content) throws UnsupportedEncodingException {

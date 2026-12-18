@@ -74,7 +74,7 @@ public class ElasticClient {
 						URL url = new URL(protocol + "://" + host + ":" + port);
 						hostList.add(new HttpHost(url.getHost(), url.getPort(), url.getProtocol()));
 					} catch (MalformedURLException e) {
-						throw new Exception("setNodes for url: " + protocol + "://" + hostAndPort + "failed: " + e.getMessage(), e);
+						throw new Exception("setNodes for url: " + protocol + "://" + hostAndPort + " failed: " + e.getMessage(), e);
 					}
 				}
 			}
