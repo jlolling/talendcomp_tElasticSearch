@@ -1,0 +1,34 @@
+# Elasticsearch 7 for manual tests of the components (single node, not for production).
+#
+#   docker compose -f docker/elasticsearch7/docker-compose.yml up -d     # start
+#   docker compose -f docker/elasticsearch7/docker-compose.yml down      # stop (data is kept)
+#   docker compose -f docker/elasticsearch7/docker-compose.yml down -v   # stop and delete the data
+#
+# Server Nodes: "localhost:9200", without encryption.
+# Security is on, so Basic authentication and API keys can be tested:
+# user "elastic", password from ELASTIC_PASSWORD (default "changeme").
+name: talendcomp-elasticsearch7
+
+services:
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:7.17.29
+    container_name: talendcomp-es7
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=true
+      - xpack.security.authc.api_key.enabled=true
+      - ELASTIC_PASSWORD=${ELASTIC_PASSWORD:-changeme}
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+    ports:
+      # only reachable from this machine
+      - "127.0.0.1:9200:9200"
+    volumes:
+      - es7-data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s -u elastic:$${ELASTIC_PASSWORD} http://localhost:9200/_cluster/health | grep -qE '\"status\":\"(green|yellow)\"'"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  es7-data:

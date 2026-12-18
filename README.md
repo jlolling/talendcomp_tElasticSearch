@@ -28,3 +28,10 @@ The tests need no Elasticsearch: `FakeElasticServer` answers like Elasticsearch 
 - `TestIndexOutput`, `TestRequestExecuter`: the library.
 - `TestTemplates`: translates and compiles the javajet templates and generates them with the default settings ([mock-talend-javajet](https://github.com/jlolling/mock-talend-javajet)).
 - `TestTemplatesGenerated`: generates the job code from the real templates, compiles and runs it against the fake server.
+
+For manual tests in Talend Studio or Talaxie, [docker/elasticsearch7/docker-compose.yml](docker/elasticsearch7/docker-compose.yml) starts an Elasticsearch 7 on `localhost:9200` (user `elastic`, password `changeme`, security on for Basic authentication and API keys):
+
+```bash
+docker compose -f docker/elasticsearch7/docker-compose.yml up -d     # start
+docker compose -f docker/elasticsearch7/docker-compose.yml down -v   # stop and delete the data
+```
