@@ -20,9 +20,11 @@
 		log.error(message, <%=cid%>_upex);
 <%	} %>
 		throw <%=cid%>_upex;
+	} finally {
+		client_<%=cid%>.close();
+		globalMap.put("<%=cid%>_NB_LINE", <%=cid%>.getCountProcessed());
+		globalMap.put("<%=cid%>_NB_LINE_INDEXED", <%=cid%>.getCountIndexed());
+		globalMap.put("<%=cid%>_NB_LINE_DELETED", <%=cid%>.getCountDeleted());
 	}
-	client_<%=cid%>.close();
-	globalMap.put("<%=cid%>_NB_LINE", <%=cid%>.getCountProcessed());
-	globalMap.put("<%=cid%>_NB_LINE_INDEXED", <%=cid%>.getCountIndexed());
-	globalMap.put("<%=cid%>_NB_LINE_DELETED", <%=cid%>.getCountDeleted());
+
 	

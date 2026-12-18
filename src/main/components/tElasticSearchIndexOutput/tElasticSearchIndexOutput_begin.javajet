@@ -21,6 +21,7 @@
 	if (objectType == null || objectType.trim().isEmpty()) {
 		objectType = "null";
 	}
+	boolean replaceDocuments = "true".equals(ElementParameterParser.getValue(node, "__REPLACE_DOCUMENTS__"));
 	String batchSize = ElementParameterParser.getValue(node, "__BATCH_SIZE__");
 	if (batchSize == null || batchSize.trim().isEmpty()) {
 		batchSize = "null";
@@ -29,6 +30,12 @@
 	boolean useAuth = "true".equals(ElementParameterParser.getValue(node, "__USE_AUTHENTICATION__"));
 	String user = ElementParameterParser.getValue(node, "__USER__");
 	String password = ElementParameterParser.getValue(node, "__PASSWORD__");
+	boolean useApiKey = "API_KEY".equals(ElementParameterParser.getValue(node, "__AUTHENTICATION_METHOD__"));
+	String apiKey = ElementParameterParser.getValue(node, "__API_KEY__");
+	String timeout = ElementParameterParser.getValue(node, "__TIMEOUT_IN_SEC__");
+	if (timeout == null || timeout.trim().isEmpty()) {
+		timeout = "null";
+	}
 	boolean log4jEnabled = "true".equals(ElementParameterParser.getValue(node.getProcess(), "__LOG4J_ACTIVATE__"));
 	String cfile = ElementParameterParser.getValue(node, "__CERTIFICATE_FILE__");
 	if (cfile == null || cfile.trim().isEmpty() || encrypted == false) {
@@ -36,7 +43,10 @@
 	}
 %>
 	de.jlo.talendcomp.elasticsearch.ElasticClient client_<%=cid%> = new de.jlo.talendcomp.elasticsearch.ElasticClient();
-<%	if (useAuth) { %>
+<%	if (useAuth && useApiKey) { %>
+	// use API key
+	client_<%=cid%>.setApiKey(<%=apiKey%>);
+<%	} else if (useAuth) { %>
 	// use authentication
 	client_<%=cid%>.setUser(<%=user%>); 
 	client_<%=cid%>.setPassword(<%=password%>);
@@ -44,6 +54,7 @@
 	try {
 		client_<%=cid%>.setNodes(<%=nodes%>, <%=encrypted%>);
 		client_<%=cid%>.setPathToCertificate(<%=cfile%>);
+		client_<%=cid%>.setTimeoutSeconds(<%=timeout%>);
 		client_<%=cid%>.setupClient();
 	} catch (Exception e) {
 		String message = "Setup ElasticSearch client failed: " + e.getMessage();
@@ -59,6 +70,7 @@
 		<%=cid%>.setIndex(<%=index%>);
 		<%=cid%>.setObjectType(<%=objectType%>);
 		<%=cid%>.setBatchSize(<%=batchSize%>);
+		<%=cid%>.setReplaceDocuments(<%=replaceDocuments%>);
 		<%=cid%>.initialize();
 	} catch (Exception e) {
 		String message = "Initialize Requests failed: " + e.getMessage();

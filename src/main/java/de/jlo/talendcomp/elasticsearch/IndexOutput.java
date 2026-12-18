@@ -24,6 +24,7 @@ public class IndexOutput {
 	private int batchSize = 1000;
 	private String index = null;
 	private String objectType = null;
+	private boolean replaceDocuments = false;
 	private List<IndexError> listErrors = new ArrayList<IndexError>();
 	
 	public IndexOutput(ElasticClient client) {
@@ -68,13 +69,19 @@ public class IndexOutput {
 		BytesReference br = createBytesReferences(json);
 		IndexRequest indexRequest = new IndexRequest(index)
 				.source(br, XContentType.JSON).id(id);
-		UpdateRequest updateRequest = new UpdateRequest(index, id)
-				.doc(br, XContentType.JSON)
-				.upsert(indexRequest);
 		if (bulkRequest == null) {
 			bulkRequest = new BulkRequest();
 		}
-		bulkRequest.add(updateRequest);
+		if (replaceDocuments) {
+			// creates the document or replaces an existing one completely
+			bulkRequest.add(indexRequest);
+		} else {
+			// creates the document or merges the fields into an existing one
+			UpdateRequest updateRequest = new UpdateRequest(index, id)
+					.doc(br, XContentType.JSON)
+					.upsert(indexRequest);
+			bulkRequest.add(updateRequest);
+		}
 		currentRowNum++;
 		countUpserted++;
 	}
@@ -139,7 +146,7 @@ public class IndexOutput {
 						listErrors.add(ie);
 					}
 				}
-				String message = "Bulk request for index: " + index + " type: " + objectType + " failed: " + sb.toString();
+				String message = "Bulk request for index: " + index + (objectType != null ? " type: " + objectType : "") + " failed: " + sb.toString();
 				throw new Exception(message);
 			}
 			bulkRequest.requests().clear();
@@ -162,11 +169,27 @@ public class IndexOutput {
 		return objectType;
 	}
 
+	/**
+	 * Mapping types do not exist any more since Elasticsearch 7, the value is only part of error messages.
+	 * @param objectType can be null or empty
+	 */
 	public void setObjectType(String objectType) {
 		if (objectType == null || objectType.trim().isEmpty()) {
-			throw new IllegalArgumentException("objectType cannot be null or empty");
+			this.objectType = null;
+		} else {
+			this.objectType = objectType.trim();
 		}
-		this.objectType = objectType.trim();
+	}
+
+	public boolean isReplaceDocuments() {
+		return replaceDocuments;
+	}
+
+	/**
+	 * @param replaceDocuments true: index operation (replace an existing document), false: update with upsert (merge)
+	 */
+	public void setReplaceDocuments(Boolean replaceDocuments) {
+		this.replaceDocuments = replaceDocuments != null && replaceDocuments.booleanValue();
 	}
 
 	public int getBatchSize() {
@@ -175,8 +198,8 @@ public class IndexOutput {
 
 	public void setBatchSize(Integer batchSize) {
 		if (batchSize != null) {
-			if (batchSize == 0) {
-				throw new IllegalArgumentException("batchSize cannot be 0");
+			if (batchSize <= 0) {
+				throw new IllegalArgumentException("batchSize must be greater than 0");
 			}
 			this.batchSize = batchSize;
 		}

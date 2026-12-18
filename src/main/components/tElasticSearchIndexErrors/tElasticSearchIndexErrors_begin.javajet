@@ -26,8 +26,8 @@
 	}
 	int countErrors_<%=cid%> = <%=cid%>.getCountErrors();
 	globalMap.put("<%=cid%>_COUNT_ERRORS", countErrors_<%=cid%>);
-<%	if (conn != null) { %>
 	int i_<%=cid%> = 0;
+<%	if (conn != null) { %>
 	for ( ; i_<%=cid%> < countErrors_<%=cid%>; i_<%=cid%>++) {
 		de.jlo.talendcomp.elasticsearch.IndexError error_<%=cid%> = <%=cid%>.getIndexError(i_<%=cid%>);
 		<%=conn.getName()%>.key = error_<%=cid%>.getId();
