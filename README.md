@@ -12,7 +12,7 @@ Components to write documents into Elasticsearch and to send any request to it. 
 
 ## Compatibility
 
-The components work with Talend Studio and with [Talaxie](https://talaxie.github.io/), the open source alternative to Talend Studio, and with Elasticsearch 7 and 8.
+The components work with Talend Studio and with [Talaxie](https://talaxie.github.io/) ([talaxie.deilink.fr](https://talaxie.deilink.fr)), the open source alternative to Talend Studio, and with Elasticsearch 7 and 8.
 Since version 5.0 the components are built for Java 17 and therefore need a Studio and job runtime with Java 17 (Talend 8 or Talaxie).
 
 Please download the components ONLY from the Releases section on the right side of this overview page.
